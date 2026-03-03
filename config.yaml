@@ -1,0 +1,29 @@
+# Whisper Dictate Configuration
+# See README.md for all options
+
+# Whisper model — choose based on your needs:
+#   mlx-community/whisper-tiny-mlx          (~75 MB,  fastest, good accuracy)
+#   mlx-community/whisper-base-mlx          (~150 MB, fast, better accuracy)
+#   mlx-community/whisper-small-mlx         (~500 MB, fast, great accuracy) [DEFAULT]
+#   mlx-community/whisper-medium-mlx        (~1.5 GB, near real-time, excellent)
+#   mlx-community/whisper-large-v3-mlx      (~3 GB,   best accuracy)
+#   mlx-community/whisper-large-v3-turbo-mlx (~1.6 GB, best speed/accuracy balance)
+model: "mlx-community/whisper-small-mlx"
+
+# Language — "en" for English (faster), null for auto-detect
+language: "en"
+
+# Hotkey — hold this key to record
+# Options: Key.cmd_r, Key.alt_r, Key.ctrl_r, Key.f18
+hotkey: "Key.cmd_r"
+
+# Play sounds when recording starts/stops
+sound_on_start: true
+sound_on_stop: true
+
+# Automatically paste text after transcription
+# Set to false to just copy to clipboard
+auto_paste: true
+
+# Add a trailing space after each transcription
+trailing_space: true
