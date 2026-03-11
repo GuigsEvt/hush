@@ -1,3 +1,6 @@
+# Models (downloaded via download-model.sh)
+models/
+
 # Virtual environment
 venv/
 .venv/
@@ -26,3 +29,6 @@ build/
 # Environment
 .env
 .env.local
+
+# Claude Code
+.claude/

@@ -1,21 +1,23 @@
 # Whisper Dictate Configuration
 # See README.md for all options
 
-# Whisper model — choose based on your needs:
-#   mlx-community/whisper-tiny-mlx          (~75 MB,  fastest, good accuracy)
-#   mlx-community/whisper-base-mlx          (~150 MB, fast, better accuracy)
-#   mlx-community/whisper-small-mlx         (~500 MB, fast, great accuracy) [DEFAULT]
-#   mlx-community/whisper-medium-mlx        (~1.5 GB, near real-time, excellent)
-#   mlx-community/whisper-large-v3-mlx      (~3 GB,   best accuracy)
-#   mlx-community/whisper-large-v3-turbo-mlx (~1.6 GB, best speed/accuracy balance)
+# Backend — "mlx" for Apple Silicon, "faster-whisper" for NVIDIA/CPU
+backend: "mlx"
+
+# Model — HuggingFace repo name or local path (after running download-model.sh)
+# MLX examples:     mlx-community/whisper-small-mlx, models/whisper-small-mlx
+# NVIDIA examples:  Systran/faster-whisper-small, models/faster-whisper-small
 model: "mlx-community/whisper-small-mlx"
 
-# Language — "en" for English (faster), null for auto-detect
+# Language — "en" for English (faster), null or "auto" for auto-detect
+# This is the default shown in the interactive prompt on launch
 language: "en"
 
-# Hotkey — hold this key to record
-# Options: Key.cmd_r, Key.alt_r, Key.ctrl_r, Key.f18
-hotkey: "Key.cmd_r"
+# Hotkey — hold this key to record, release to transcribe (works system-wide)
+# Options: fn, esc, ctrl_r, ctrl_l, alt_r, alt_l, shift_r, cmd_r, f5, space, tab
+# Or any single character like: r, t, etc.
+# NOTE: fn key requires macOS System Settings > Keyboard > "Press fn key to" > "Do Nothing"
+hotkey: "fn"
 
 # Play sounds when recording starts/stops
 sound_on_start: true
@@ -24,6 +26,9 @@ sound_on_stop: true
 # Automatically paste text after transcription
 # Set to false to just copy to clipboard
 auto_paste: true
+
+# Show floating overlay on screen while recording
+show_overlay: true
 
 # Add a trailing space after each transcription
 trailing_space: true

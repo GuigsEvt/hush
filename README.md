@@ -1,336 +1,240 @@
 # Whisper Dictate
 
-A lightweight, fully local voice-to-text dictation app for macOS. Press a hotkey, speak, and your words appear wherever your cursor is — no internet required, no data leaves your machine.
+Local voice-to-text dictation for macOS. Hold a key, speak, release -- text appears at your cursor. Runs 100% locally using Whisper on Apple Silicon. No internet required.
 
-Built on OpenAI's Whisper model running locally via [MLX Whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) (optimized for Apple Silicon).
+![Whisper Dictate Demo](assets/demo.gif)
 
-## How It Works
+## Quick Start
 
-```
-Hold hotkey → Speak → Release hotkey → Text appears at your cursor
-```
-
-1. **You press and hold** the configured hotkey (default: Right Command)
-2. **Audio is captured** from your microphone
-3. **Whisper processes** the audio locally on your Mac's Neural Engine / GPU
-4. **Text is injected** into whatever app is focused (via clipboard + Cmd+V)
-
-Everything runs on your machine. Zero network calls. Zero latency from API round-trips.
-
----
-
-## Features
-
-- 100% local — no internet, no API keys, no subscriptions
-- Works in any app (VSCode, Slack, Chrome, Notes, Terminal, etc.)
-- Apple Silicon optimized via MLX framework
-- Configurable hotkey, model size, and language
-- Sound feedback when recording starts/stops
-- Menubar icon shows recording state
-
----
-
-## Requirements
-
-### Hardware
-
-- **Mac with Apple Silicon** (M1/M2/M3/M4, any variant)
-- **RAM**: See model table below (you have 512GB — any model works)
-- **Storage**: 50MB to 3GB depending on model choice
-
-### Software
-
-- macOS 13 (Ventura) or later
-- Python 3.11+ (via Homebrew)
-- Homebrew (`/opt/homebrew/bin/brew`)
-
----
-
-## Whisper Models — Which One to Choose?
-
-All models are free, open-source, and run fully locally. Bigger models are more accurate but use more memory and take longer.
-
-| Model | Size on Disk | RAM Usage | Speed (M3 Ultra) | English Accuracy | Best For |
-|-------|-------------|-----------|-------------------|-----------------|----------|
-| **tiny** | ~75 MB | ~400 MB | Real-time (instant) | Good (~85%) | Quick notes, low resource usage |
-| **base** | ~150 MB | ~500 MB | Real-time (instant) | Better (~90%) | Casual dictation |
-| **small** | ~500 MB | ~1 GB | Real-time (instant) | Great (~93%) | **Recommended starting point** |
-| **medium** | ~1.5 GB | ~3 GB | Near real-time | Excellent (~96%) | Serious dictation, accents |
-| **large-v3** | ~3 GB | ~6 GB | ~1-2s processing | Best (~98%) | Maximum accuracy, rare words |
-| **large-v3-turbo** | ~1.6 GB | ~3.5 GB | Near real-time | Excellent (~97%) | Best speed/accuracy trade-off |
-
-### Recommendations
-
-- **Start with `small`** — it's instant on your hardware and handles English very well
-- **Upgrade to `large-v3-turbo`** if you want near-perfect accuracy without slowdown
-- **Use `large-v3`** if you need maximum accuracy and don't mind a 1-2 second delay
-- **Use `tiny`** only for testing or if you want absolute minimum resource usage
-
-With your **M3 Ultra + 512GB RAM**, you can comfortably run `large-v3` with zero impact on your system.
-
-### Multi-Language Support
-
-All models support 99 languages. Whisper auto-detects the spoken language, or you can lock it to English for better performance. The `large-v3` model is significantly better for non-English languages.
-
----
-
-## Installation
-
-### Quick Setup (Recommended)
+### Option A: Automated setup
 
 ```bash
-cd /Users/tradeverse/Documents/Gen3Labs/whisper-dictate
-chmod +x setup.sh
+git clone https://github.com/GuigsEvt/whisper-dictate.git
+cd whisper-dictate
+chmod +x setup.sh download-model.sh
 ./setup.sh
 ```
 
-The setup script will:
-1. Create a Python virtual environment
-2. Install all dependencies (MLX Whisper, PyAudio, pynput, etc.)
-3. Download the default Whisper model
-4. Test your microphone
-
-### Manual Setup
+### Option B: Manual setup with pip
 
 ```bash
-# Create virtual environment with Python 3.12
-python3.12 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Download the model (first run will auto-download, but you can pre-fetch)
-python -c "import mlx_whisper; mlx_whisper.transcribe('test', path_or_hf_repo='mlx-community/whisper-small-mlx')"
-```
-
-### Install PortAudio (required for microphone access)
-
-```bash
+git clone https://github.com/GuigsEvt/whisper-dictate.git
+cd whisper-dictate
 brew install portaudio
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
 ```
 
----
+### Option C: Manual setup with uv
 
-## macOS Permissions Setup
+```bash
+git clone https://github.com/GuigsEvt/whisper-dictate.git
+cd whisper-dictate
+brew install portaudio
+uv venv
+source .venv/bin/activate
+uv pip install -r requirements.txt
+```
 
-This app needs two macOS permissions to work. You'll be prompted automatically on first run, but here's what to expect:
+### Download a model (optional)
 
-### 1. Microphone Access
+```bash
+./download-model.sh
+```
 
-- On first run, macOS will show: *"Terminal (or Python) wants to access the microphone"*
-- Click **Allow**
-- If you missed the prompt: **System Settings → Privacy & Security → Microphone** → enable for Terminal / your terminal app
+Models auto-download from HuggingFace on first run if you skip this step.
 
-### 2. Accessibility Access (for global hotkey + text injection)
+### Run
 
-The app needs Accessibility access to:
-- Listen for the hotkey when other apps are focused
-- Simulate Cmd+V to paste transcribed text
+```bash
+source venv/bin/activate   # or .venv/bin/activate if using uv
 
-**Setup:**
-1. Open **System Settings → Privacy & Security → Accessibility**
-2. Click the **+** button
-3. Add your **Terminal app** (Terminal.app, iTerm2, Warp, etc.)
-4. Toggle it **ON**
-5. If running from an IDE, add that IDE too (e.g., VSCode)
+# Terminal mode (default) -- hold SPACE to record, release to transcribe
+python dictate.py
 
-> **Note:** If the hotkey doesn't work after granting access, try restarting your terminal.
+# Global mode -- hold fn key in any app (needs Input Monitoring permission)
+python dictate.py --global
 
-### 3. Input Monitoring (may be required)
+# Skip language prompt (use English directly)
+python dictate.py --language en
 
-Some macOS versions also require Input Monitoring for global key listeners:
+# Auto-detect any language
+python dictate.py --language auto
 
-1. Open **System Settings → Privacy & Security → Input Monitoring**
-2. Add your terminal app
-3. Toggle it **ON**
+# Global mode with a different hotkey
+python dictate.py --global --hotkey esc
 
----
+# Use a local model
+python dictate.py --model models/whisper-small-mlx
+```
+
+## Requirements
+
+- macOS with Apple Silicon (M1/M2/M3/M4)
+- Python 3.11+
+- Homebrew
+- PortAudio (`brew install portaudio`)
+
+## Modes
+
+| Mode | Command | How It Works | Permissions |
+|------|---------|--------------|-------------|
+| **Terminal** (default) | `python dictate.py` | Hold SPACE to record | None |
+| **Global** | `python dictate.py --global` | Hold fn key in any app | Input Monitoring |
+
+Terminal mode uses raw stdin -- works immediately, no permissions needed. Global mode uses Quartz event tap for the fn key and [pynput](https://github.com/moses-palmer/pynput) for other keys -- works in any app.
+
+## Language
+
+On launch, Whisper Dictate asks two questions:
+
+**1. What language will you speak?**
+
+```
+  [0]  Auto-detect (any language)
+  [1]  English (en) *
+  [2]  French (fr)
+  [3]  German (de)
+  ...
+  Speak [1]:
+```
+
+**2. What language should the text be in?**
+
+```
+  [0]  Same as spoken language
+  [1]  English (translate to English)
+  Output [0]:
+```
+
+This means you can:
+- Speak French and get French text (transcription)
+- Speak French and get English text (translation)
+- Speak any language with auto-detect and get text in that language
+- Skip both prompts with `--language en` or `--language auto` on the command line
+
+Translation to English uses Whisper's built-in translation model -- no extra tools needed.
+
+Supported: English, French, German, Spanish, Italian, Portuguese, Dutch, Japanese, Chinese, Korean, Russian, Arabic, Hindi, Polish, Turkish, Swedish, Danish, Norwegian, Finnish, Ukrainian -- or any language code Whisper supports.
+
+## Models
+
+| Model | Size | Accuracy | Command |
+|-------|------|----------|---------|
+| tiny | ~75 MB | Good | `--model mlx-community/whisper-tiny-mlx` |
+| base | ~150 MB | Better | `--model mlx-community/whisper-base-mlx` |
+| **small** | ~500 MB | **Great** | `--model mlx-community/whisper-small-mlx` |
+| medium | ~1.5 GB | Excellent | `--model mlx-community/whisper-medium-mlx` |
+| large-v3 | ~3 GB | Best | `--model mlx-community/whisper-large-v3-mlx` |
+| large-v3-turbo | ~1.6 GB | Best tradeoff | `--model mlx-community/whisper-large-v3-turbo-mlx` |
+
+Start with **small** (default). Upgrade to **large-v3-turbo** for better accuracy.
+
+Use `./download-model.sh` to save models locally in `models/` for offline use. Otherwise they auto-download to `~/.cache/huggingface/` on first run.
 
 ## Configuration
 
-Edit `config.yaml` to customize behavior:
+Edit `config.yaml`:
 
 ```yaml
-# Whisper model — see model table above
-model: "mlx-community/whisper-small-mlx"
-
-# Language — "en" for English-only (faster), null for auto-detect
-language: "en"
-
-# Hotkey — the key that triggers recording
-# Options: Key.cmd_r (Right Cmd), Key.f18, Key.ctrl_r, Key.alt_r
-hotkey: "Key.cmd_r"
-
-# Sound feedback
+backend: "mlx"                              # mlx or faster-whisper
+model: "mlx-community/whisper-small-mlx"    # HuggingFace repo or local path
+language: "en"                              # en, fr, de, etc. or null for auto-detect
+hotkey: "fn"                                # fn key (bottom-left on Mac)
+auto_paste: true                            # auto Cmd+V after transcription
+show_overlay: true                          # floating "Listening..." indicator
 sound_on_start: true
 sound_on_stop: true
-
-# Auto-paste after transcription (if false, just copies to clipboard)
-auto_paste: true
-
-# Add trailing space after transcription
 trailing_space: true
 ```
 
 ### Hotkey Options
 
-| Key | Config Value | Notes |
-|-----|-------------|-------|
-| Right Command | `Key.cmd_r` | **Default** — doesn't conflict with shortcuts |
-| Right Option | `Key.alt_r` | Good alternative |
-| Right Control | `Key.ctrl_r` | Works well |
-| Fn key | `Key.fn` | May not work on all keyboards (macOS intercepts it) |
-| F18 | `Key.f18` | Great if you remap Caps Lock to F18 via Karabiner |
-| Caps Lock | — | Remap to F18 using [Karabiner-Elements](https://karabiner-elements.pqrs.org/) |
+`fn` (default), `esc`, `ctrl_r`, `ctrl_l`, `alt_r`, `alt_l`, `cmd_r`, `shift_r`, `space`, `tab`, `enter`, `f1`-`f12`, or any single character.
 
-#### Recommended: Remap Caps Lock to F18
+Legacy `Key.xxx` format (e.g. `Key.ctrl_r`) also works.
 
-The best dictation experience uses a dedicated key. Caps Lock is perfect because:
-- It's easy to reach
-- You probably never use it
-- It won't conflict with any app shortcuts
+### fn Key Setup
 
-Install [Karabiner-Elements](https://karabiner-elements.pqrs.org/) and remap Caps Lock → F18, then set `hotkey: "Key.f18"` in config.
+The fn (Globe) key is the bottom-left key on Mac keyboards. By default macOS maps it to the emoji picker, so you need to disable that:
 
----
+**System Settings > Keyboard > "Press fn key to" > "Do Nothing"**
 
-## Usage
+This frees the fn key for Whisper Dictate to use.
 
-### Start the App
+## CLI Reference
 
-```bash
-cd /Users/tradeverse/Documents/Gen3Labs/whisper-dictate
-source venv/bin/activate
-python dictate.py
+```
+python dictate.py [options]
+
+--global              Global hotkey mode (hold key in any app)
+--hotkey KEY          Hotkey for global mode (default: fn). Options: fn, esc, ctrl_r, etc.
+--model PATH          Model path or HuggingFace repo
+--language LANG       Language code (default: en). Use "auto" for auto-detect. Skips interactive prompt.
+--backend BACKEND     mlx or faster-whisper
+--config FILE         Config file path (default: config.yaml)
+--device N            Audio input device index
+--list-devices        List available microphones
+--no-auto-paste       Copy to clipboard only, no Cmd+V
+--verbose, -v         Show timing and key events
+--debug-keys          Show all key events pynput detects
+--test                Self-test: load model, show overlay, record, transcribe
 ```
 
-### Daily Use
+## Overlay
 
-1. Start the app (it runs in the background in your terminal)
-2. Open any app (browser, editor, chat, etc.)
-3. Place your cursor where you want text
-4. **Hold the hotkey** and speak naturally
-5. **Release the hotkey** — text appears at your cursor
+When recording, a floating "Listening..." indicator with a pulsing red dot appears at the top-center of your screen. Disable with `show_overlay: false` in `config.yaml`.
 
-### Command-Line Options
+## faster-whisper Backend
 
-```bash
-# Use a specific model
-python dictate.py --model mlx-community/whisper-large-v3-turbo-mlx
+For NVIDIA GPU or CPU-only systems:
 
-# Change the hotkey
-python dictate.py --hotkey Key.alt_r
+1. Edit `requirements.txt` -- comment out `mlx-whisper`, uncomment `faster-whisper`
+2. Reinstall: `pip install -r requirements.txt`
+3. Set `backend: "faster-whisper"` in `config.yaml`
+4. Use Systran models: `--model Systran/faster-whisper-small`
 
-# Specify language
-python dictate.py --language en
+## macOS Permissions
 
-# Verbose output (shows transcription timing)
-python dictate.py --verbose
+**Terminal mode** (default) works without any special permissions.
 
-# List available audio devices
-python dictate.py --list-devices
+**Global mode** (`--global`) requires:
 
-# Use a specific microphone
-python dictate.py --device 2
-```
+1. **Microphone** -- System Settings > Privacy & Security > Microphone > enable your terminal
+2. **Accessibility** -- System Settings > Privacy & Security > Accessibility > add your terminal
+3. **Input Monitoring** -- System Settings > Privacy & Security > Input Monitoring > add your terminal
 
-### Stop the App
-
-Press `Ctrl+C` in the terminal, or close the terminal window.
-
----
-
-## Changing Models
-
-You can switch models anytime. The new model downloads automatically on first use.
-
-```bash
-# Small (default) — fast, good accuracy
-python dictate.py --model mlx-community/whisper-small-mlx
-
-# Large v3 Turbo — best speed/accuracy balance
-python dictate.py --model mlx-community/whisper-large-v3-turbo-mlx
-
-# Large v3 — maximum accuracy
-python dictate.py --model mlx-community/whisper-large-v3-mlx
-
-# Tiny — minimum resources
-python dictate.py --model mlx-community/whisper-tiny-mlx
-
-# Base
-python dictate.py --model mlx-community/whisper-base-mlx
-
-# Medium
-python dictate.py --model mlx-community/whisper-medium-mlx
-```
-
-Models are cached in `~/.cache/huggingface/` so they only download once.
-
----
+Restart your terminal after granting. Use `--debug-keys` to verify pynput can see your keystrokes.
 
 ## Troubleshooting
 
-### "No audio devices found"
-- Run `python dictate.py --list-devices` to see available devices
-- Make sure PortAudio is installed: `brew install portaudio`
+| Problem | Fix |
+|---------|-----|
+| `portaudio.h not found` | `brew install portaudio` then `pip install pyaudio` |
+| `ModuleNotFoundError` | Activate venv: `source venv/bin/activate` |
+| Hotkey not detected (global mode) | Grant Input Monitoring, restart terminal. Test with `--debug-keys` |
+| No audio devices | `python dictate.py --list-devices` -- check mic is connected |
+| Poor accuracy | Use a larger model: `--model mlx-community/whisper-large-v3-turbo-mlx` |
+| First transcription slow | Model downloads on first use (~500MB for small), cached after |
+| SPACE triggers multiple recordings | Update to latest version (fixed key-repeat timeout) |
 
-### Hotkey doesn't work
-- Grant Accessibility access to your terminal (see Permissions section)
-- Grant Input Monitoring access to your terminal
-- Restart your terminal after granting permissions
-- Try a different hotkey: `python dictate.py --hotkey Key.alt_r`
-
-### Poor transcription quality
-- Upgrade to a larger model: `--model mlx-community/whisper-large-v3-turbo-mlx`
-- Speak clearly and at normal pace
-- Reduce background noise
-- Lock language to English: `--language en`
-
-### "ModuleNotFoundError: No module named 'mlx'"
-- Make sure you're using the virtual environment: `source venv/bin/activate`
-- Reinstall: `pip install -r requirements.txt`
-
-### First run is slow
-- The model needs to download on first run (500MB - 3GB depending on model)
-- Subsequent runs load from cache and start in seconds
-- MLX also compiles the model on first use — second run will be faster
-
-### Text doesn't paste
-- Grant Accessibility access to your terminal
-- Try `python dictate.py --no-auto-paste` to just copy to clipboard without auto-paste
-- Then manually Cmd+V
-
----
-
-## Architecture
+## Project Structure
 
 ```
-dictate.py              # Main app — hotkey listener, recording, transcription, paste
-config.yaml             # User configuration
-setup.sh                # Automated installation script
-requirements.txt        # Python dependencies
+dictate.py              Main app -- hotkey, recording, transcription, paste
+overlay.py              Floating "Listening..." indicator (PyObjC)
+config.yaml             User configuration
+download-model.sh       Interactive model downloader
+setup.sh                Automated setup script
+requirements.txt        Python dependencies
+test_e2e.py             End-to-end test (simulates key events via Quartz)
+models/                 Downloaded models (git-ignored)
 sounds/
-  start.wav             # Recording start sound
-  stop.wav              # Recording stop sound
+  start.wav             Recording start feedback
+  stop.wav              Recording stop feedback
 ```
-
-### How the Pipeline Works
-
-```
-┌─────────────┐     ┌──────────────┐     ┌─────────────┐     ┌───────────┐
-│ Hotkey Held  │────▶│ Record Audio │────▶│ MLX Whisper │────▶│  Paste    │
-│ (pynput)     │     │ (PyAudio)    │     │ Transcribe  │     │ (Cmd+V)   │
-└─────────────┘     └──────────────┘     └─────────────┘     └───────────┘
-```
-
-1. **pynput** listens for global key events
-2. **PyAudio** captures microphone audio into a buffer
-3. **MLX Whisper** runs the Whisper model on Apple Silicon (Metal GPU)
-4. **pyperclip + pyautogui** copies text to clipboard and simulates Cmd+V
-
----
 
 ## License
 
-MIT — do whatever you want with it.
+MIT
