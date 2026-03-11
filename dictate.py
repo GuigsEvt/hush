@@ -858,7 +858,8 @@ Examples:
         config["target_language"] = lang_settings["target_language"]
         config["task"] = lang_settings["task"]
 
-    app = DictateApp(config, device=args.device, verbose=args.verbose)
+    device = args.device if args.device is not None else config.get("device")
+    app = DictateApp(config, device=device, verbose=args.verbose)
 
     if args.test:
         run_self_test(app)

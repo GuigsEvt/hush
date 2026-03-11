@@ -7,7 +7,7 @@ backend: "mlx"
 # Model — HuggingFace repo name or local path (after running download-model.sh)
 # MLX examples:     mlx-community/whisper-small-mlx, models/whisper-small-mlx
 # NVIDIA examples:  Systran/faster-whisper-small, models/faster-whisper-small
-model: "mlx-community/whisper-small-mlx"
+model: "models/whisper-small-mlx"
 
 # Language — "en" for English (faster), null or "auto" for auto-detect
 # This is the default shown in the interactive prompt on launch
@@ -32,3 +32,7 @@ show_overlay: true
 
 # Add a trailing space after each transcription
 trailing_space: true
+
+# Audio input device index (use --list-devices to see available devices)
+# Set to force a specific microphone instead of the system default
+device: 3  # MacBook Air Microphone
