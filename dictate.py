@@ -9,7 +9,6 @@ Supports two backends:
 """
 
 import argparse
-import atexit
 import select
 import subprocess
 import sys
@@ -142,6 +141,7 @@ class AudioRecorder:
 
     def _record_loop(self):
         """Background thread that reads audio chunks."""
+        stream = None
         try:
             stream_kwargs = {
                 "format": FORMAT,
@@ -162,13 +162,17 @@ class AudioRecorder:
                     self.frames.append(data)
                 except Exception:
                     break
-
-            stream.stop_stream()
-            stream.close()
-            self.stream = None
-        except OSError as e:
+        except Exception as e:
             print(f"  Audio error: {e}")
             self.is_recording = False
+        finally:
+            if stream is not None:
+                try:
+                    stream.stop_stream()
+                    stream.close()
+                except Exception:
+                    pass
+            self.stream = None
 
     def stop(self) -> np.ndarray | None:
         with self._lock:
@@ -176,9 +180,8 @@ class AudioRecorder:
                 return None
             self.is_recording = False
 
-        # Wait for record thread to finish
         if hasattr(self, '_record_thread') and self._record_thread.is_alive():
-            self._record_thread.join(timeout=2)
+            self._record_thread.join(timeout=5)
 
         if not self.frames:
             return None
@@ -196,6 +199,7 @@ class AudioRecorder:
         print()
 
     def cleanup(self):
+        self.stop()  # ensure record thread is done
         self.pa.terminate()
 
 
@@ -352,7 +356,7 @@ class DictateApp:
         self._overlay_proc = None
         self._lock = threading.Lock()
 
-        atexit.register(self._cleanup_overlay)
+
 
     def _cleanup_overlay(self):
         hide_overlay(self._overlay_proc)
@@ -468,6 +472,9 @@ class DictateApp:
             pass
 
         listener.stop()
+        if self._recording:
+            self._recording = False
+            self.recorder.stop()
         self._cleanup_overlay()
         self.recorder.cleanup()
         print("\nGoodbye!")
@@ -517,6 +524,12 @@ class DictateApp:
         except KeyboardInterrupt:
             pass
 
+        Quartz.CGEventTapEnable(tap, False)
+        Quartz.CFRunLoopRemoveSource(loop, source, Quartz.kCFRunLoopDefaultMode)
+
+        if self._recording:
+            self._recording = False
+            self.recorder.stop()
         self._cleanup_overlay()
         self.recorder.cleanup()
         print("\nGoodbye!")
