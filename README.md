@@ -1,6 +1,6 @@
 # Whisper Dictate
 
-Local voice-to-text dictation for macOS. Hold a key, speak, release -- text appears at your cursor. Runs 100% locally using Whisper on Apple Silicon. No internet required.
+Local voice-to-text dictation for macOS. Hold a key, speak, release -- text appears at your cursor. Runs 100% locally on Apple Silicon (NVIDIA Parakeet by default, also Cohere Transcribe or Whisper). No internet required after the first model download.
 
 ![Whisper Dictate Demo](assets/demo.gif)
 
@@ -118,7 +118,24 @@ Translation to English uses Whisper's built-in translation model -- no extra too
 
 Supported: English, French, German, Spanish, Italian, Portuguese, Dutch, Japanese, Chinese, Korean, Russian, Arabic, Hindi, Polish, Turkish, Swedish, Danish, Norwegian, Finnish, Ukrainian -- or any language code Whisper supports.
 
-## Models
+## Backends
+
+| Backend | Model | Languages | Notes |
+|---------|-------|-----------|-------|
+| **parakeet** (default) | `mlx-community/parakeet-tdt-0.6b-v3` | 25 European, auto-detected | Fastest (~0.1s for 8s of audio), punctuation included. Cannot translate. |
+| cohere | `CohereLabs/cohere-transcribe-03-2026` | 14, set with `--language` (defaults to `fr`) | Most accurate on the Open ASR leaderboard. Gated: accept the license on Hugging Face and log in with `hf auth login`. Cannot translate. |
+| mlx | Whisper models below | ~100, auto-detect or `--language` | Only backend that can translate to English. |
+| faster-whisper | Systran models | ~100 | NVIDIA GPU or CPU. |
+
+```bash
+python dictate.py --global --language fr                         # Parakeet (config default)
+python dictate.py --global --language fr --backend cohere --model CohereLabs/cohere-transcribe-03-2026
+python dictate.py --global --language fr --backend mlx --model mlx-community/whisper-large-v3-turbo
+```
+
+Parakeet and Cohere can produce a few words on near-silent recordings; keep recordings to actual speech.
+
+### Whisper models (`mlx` backend)
 
 | Model | Size | Accuracy | Command |
 |-------|------|----------|---------|
@@ -129,17 +146,17 @@ Supported: English, French, German, Spanish, Italian, Portuguese, Dutch, Japanes
 | large-v3 | ~3 GB | Best | `--model mlx-community/whisper-large-v3-mlx` |
 | large-v3-turbo | ~1.6 GB | Best tradeoff | `--model mlx-community/whisper-large-v3-turbo-mlx` |
 
-Start with **small** (default). Upgrade to **large-v3-turbo** for better accuracy.
+**large-v3-turbo** is the best tradeoff.
 
-Use `./download-model.sh` to save models locally in `models/` for offline use. Otherwise they auto-download to `~/.cache/huggingface/` on first run.
+Use `./download-model.sh` to save Whisper models locally in `models/` for offline use. Otherwise they auto-download to `~/.cache/huggingface/` on first run.
 
 ## Configuration
 
 Edit `config.yaml`:
 
 ```yaml
-backend: "mlx"                              # mlx or faster-whisper
-model: "mlx-community/whisper-small-mlx"    # HuggingFace repo or local path
+backend: "parakeet"                           # parakeet, cohere, mlx or faster-whisper
+model: "mlx-community/parakeet-tdt-0.6b-v3"   # HuggingFace repo or local path
 language: "en"                              # en, fr, de, etc. or null for auto-detect
 hotkey: "fn"                                # fn key (bottom-left on Mac)
 auto_paste: true                            # auto Cmd+V after transcription
@@ -172,9 +189,9 @@ python dictate.py [options]
 --hotkey KEY          Hotkey for global mode (default: fn). Options: fn, esc, ctrl_r, etc.
 --model PATH          Model path or HuggingFace repo
 --language LANG       Language code (default: en). Use "auto" for auto-detect. Skips interactive prompt.
---backend BACKEND     mlx or faster-whisper
+--backend BACKEND     parakeet, cohere, mlx or faster-whisper
 --config FILE         Config file path (default: config.yaml)
---device N            Audio input device index
+--device N            Audio input device index (or `device:` in config.yaml)
 --list-devices        List available microphones
 --no-auto-paste       Copy to clipboard only, no Cmd+V
 --verbose, -v         Show timing and key events
@@ -215,17 +232,19 @@ Restart your terminal after granting. Use `--debug-keys` to verify pynput can se
 | `ModuleNotFoundError` | Activate venv: `source venv/bin/activate` |
 | Hotkey not detected (global mode) | Grant Input Monitoring, restart terminal. Test with `--debug-keys` |
 | No audio devices | `python dictate.py --list-devices` -- check mic is connected |
-| Poor accuracy | Use a larger model: `--model mlx-community/whisper-large-v3-turbo-mlx` |
-| First transcription slow | Model downloads on first use (~500MB for small), cached after |
+| Text pasted twice | Another dictation app (Wispr Flow, macOS Dictation) also listens to fn. Quit it or use `--hotkey alt_r` |
+| Poor accuracy | Try `--backend cohere`, prefer the built-in mic over Bluetooth headsets (`--list-devices`, `--device N`) |
+| `There is no Stream(cpu, 1) in current thread` | Update to latest version (all model calls now run on one worker thread) |
+| First transcription slow | Model downloads on first use, cached in `~/.cache/huggingface/` after |
 | SPACE triggers multiple recordings | Update to latest version (fixed key-repeat timeout) |
 
 ## Project Structure
 
 ```
-dictate.py              Main app -- hotkey, recording, transcription, paste
+dictate.py              Main app -- hotkey, recording, transcription (parakeet/cohere/mlx/faster-whisper), paste
 overlay.py              Floating "Listening..." indicator (PyObjC)
 config.yaml             User configuration
-download-model.sh       Interactive model downloader
+download-model.sh       Interactive Whisper model downloader
 setup.sh                Automated setup script
 requirements.txt        Python dependencies
 test_e2e.py             End-to-end test (simulates key events via Quartz)

@@ -15,6 +15,7 @@ import subprocess
 import sys
 import termios
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import time
 import tty
 from pathlib import Path
@@ -234,6 +235,78 @@ class MLXTranscriber:
 
 
 # ---------------------------------------------------------------------------
+# Transcription — Parakeet Backend (NVIDIA Parakeet TDT on MLX)
+# ---------------------------------------------------------------------------
+
+class ParakeetTranscriber:
+    """Parakeet TDT v3 auto-detects among 25 European languages and
+    cannot translate, so `language` and `task` are ignored."""
+
+    def __init__(self, model: str, language: str | None = None,
+                 task: str = "transcribe", verbose: bool = False):
+        self.model_path = model
+        self.verbose = verbose
+        self.model = None
+        if task == "translate":
+            print("  Warning: parakeet backend cannot translate, transcribing instead.")
+
+    def warmup(self):
+        print(f"Loading model: {self.model_path}")
+        print("(First run downloads the model — this may take a minute...)\n")
+        from parakeet_mlx import from_pretrained
+        self.model = from_pretrained(self.model_path)
+        self.transcribe(np.zeros(SAMPLE_RATE, dtype=np.float32))
+        print("Model loaded and ready!\n")
+
+    def transcribe(self, audio: np.ndarray) -> str:
+        import mlx.core as mx
+        from parakeet_mlx.audio import get_logmel
+        t0 = time.time()
+        mel = get_logmel(mx.array(audio, dtype=mx.float32), self.model.preprocessor_config)
+        text = self.model.generate(mel)[0].text.strip()
+        elapsed = time.time() - t0
+        if self.verbose and text:
+            duration = len(audio) / SAMPLE_RATE
+            print(f"  Transcribed {duration:.1f}s audio in {elapsed:.2f}s: \"{text}\"")
+        return text
+
+
+# ---------------------------------------------------------------------------
+# Transcription — Cohere Transcribe Backend (via mlx-audio)
+# ---------------------------------------------------------------------------
+
+class CohereTranscriber:
+    """Cohere Transcribe (14 languages) cannot translate; it needs an explicit
+    language, so auto-detect falls back to French."""
+
+    def __init__(self, model: str, language: str | None = None,
+                 task: str = "transcribe", verbose: bool = False):
+        self.model_path = model
+        self.language = language or "fr"
+        self.verbose = verbose
+        self.model = None
+        if task == "translate":
+            print("  Warning: cohere backend cannot translate, transcribing instead.")
+
+    def warmup(self):
+        print(f"Loading model: {self.model_path}")
+        print("(First run downloads the model — this may take a minute...)\n")
+        from mlx_audio.stt import load
+        self.model = load(self.model_path)
+        self.transcribe(np.zeros(SAMPLE_RATE, dtype=np.float32))
+        print("Model loaded and ready!\n")
+
+    def transcribe(self, audio: np.ndarray) -> str:
+        t0 = time.time()
+        text = self.model.generate(audio, language=self.language).text.strip()
+        elapsed = time.time() - t0
+        if self.verbose and text:
+            duration = len(audio) / SAMPLE_RATE
+            print(f"  Transcribed {duration:.1f}s audio in {elapsed:.2f}s: \"{text}\"")
+        return text
+
+
+# ---------------------------------------------------------------------------
 # Transcription — faster-whisper Backend
 # ---------------------------------------------------------------------------
 
@@ -339,6 +412,14 @@ class DictateApp:
             self.transcriber = FasterWhisperTranscriber(
                 model=config["model"], language=config.get("language"),
                 task=task, verbose=verbose)
+        elif self.backend == "cohere":
+            self.transcriber = CohereTranscriber(
+                model=config["model"], language=config.get("language"),
+                task=task, verbose=verbose)
+        elif self.backend == "parakeet":
+            self.transcriber = ParakeetTranscriber(
+                model=config["model"], language=config.get("language"),
+                task=task, verbose=verbose)
         else:
             self.transcriber = MLXTranscriber(
                 model=config["model"], language=config.get("language"),
@@ -351,8 +432,17 @@ class DictateApp:
         self._processing = False
         self._overlay_proc = None
         self._lock = threading.Lock()
+        # MLX binds streams to the thread that loaded the model: run every
+        # model call (warmup + transcribe) on this single worker thread.
+        self._model_thread = ThreadPoolExecutor(max_workers=1)
 
         atexit.register(self._cleanup_overlay)
+
+    def warmup(self):
+        self._model_thread.submit(self.transcriber.warmup).result()
+
+    def transcribe(self, audio: np.ndarray) -> str:
+        return self._model_thread.submit(self.transcriber.transcribe, audio).result()
 
     def _cleanup_overlay(self):
         hide_overlay(self._overlay_proc)
@@ -394,7 +484,7 @@ class DictateApp:
         audio = self.recorder.stop()
 
         if audio is not None and len(audio) > SAMPLE_RATE * 0.3:
-            text = self.transcriber.transcribe(audio)
+            text = self.transcribe(audio)
             if text:
                 if self.config.get("trailing_space", True):
                     text += " "
@@ -415,7 +505,9 @@ class DictateApp:
         print("  Whisper Dictate — Local Voice-to-Text")
         print("=" * 56)
         print()
-        backend_label = "faster-whisper (CUDA/CPU)" if self.backend == "faster-whisper" else "MLX (Apple Silicon)"
+        backend_label = {"faster-whisper": "faster-whisper (CUDA/CPU)",
+                         "parakeet": "Parakeet (MLX, Apple Silicon)",
+                         "cohere": "Cohere Transcribe (MLX, Apple Silicon)"}.get(self.backend, "MLX (Apple Silicon)")
         model_label = self.config["model"].split("/")[-1]
         print(f"  Backend:  {backend_label}")
         print(f"  Model:    {model_label}")
@@ -441,7 +533,7 @@ class DictateApp:
         hold-to-talk), pynput for all other keys."""
         hotkey_name = self.config["hotkey"]
         self._print_banner("global hotkey", hotkey_name)
-        self.transcriber.warmup()
+        self.warmup()
 
         print("-" * 56)
         print(f"  Ready! Hold [{hotkey_name}] and speak (works in any app).")
@@ -552,7 +644,7 @@ class DictateApp:
         by the absence of key-repeat characters within a short timeout.
         """
         self._print_banner("terminal (hold SPACE to record)", "SPACE")
-        self.transcriber.warmup()
+        self.warmup()
 
         print("-" * 56)
         print("  Ready! Hold [SPACE] and speak, release to transcribe.")
@@ -728,7 +820,7 @@ def _pick_language(prompt: str, codes: list[str], default_idx: int) -> str | Non
                 return low
             if low == "auto":
                 return None
-            print(f"  Unknown choice, using default.")
+            print("  Unknown choice, using default.")
             idx = default_idx
 
     if idx == 0:
@@ -736,7 +828,7 @@ def _pick_language(prompt: str, codes: list[str], default_idx: int) -> str | Non
     elif 1 <= idx <= len(codes):
         return codes[idx - 1]
     else:
-        print(f"  Invalid choice, using default.")
+        print("  Invalid choice, using default.")
         return None if default_idx == 0 else codes[default_idx - 1]
 
 
@@ -809,7 +901,7 @@ Examples:
   python dictate.py --test                             # Self-test mode
         """,
     )
-    parser.add_argument("--backend", choices=["mlx", "faster-whisper"],
+    parser.add_argument("--backend", choices=["mlx", "parakeet", "cohere", "faster-whisper"],
                         help="Transcription backend")
     parser.add_argument("--model", help="Model path or HuggingFace repo")
     parser.add_argument("--language", help="Language code (e.g., 'en')")
@@ -877,7 +969,7 @@ def run_self_test(app: DictateApp):
     print()
 
     print("[1/4] Loading model...")
-    app.transcriber.warmup()
+    app.warmup()
 
     print("[2/4] Showing overlay for 3 seconds...")
     overlay = show_overlay()
@@ -905,7 +997,7 @@ def run_self_test(app: DictateApp):
     print(f"  Captured {duration:.1f}s of audio.")
 
     print("[4/4] Transcribing...")
-    text = app.transcriber.transcribe(audio)
+    text = app.transcribe(audio)
     if text:
         print(f"  Result: \"{text}\"")
     else:

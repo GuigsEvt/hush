@@ -1,13 +1,17 @@
 # Whisper Dictate Configuration
 # See README.md for all options
 
-# Backend — "mlx" for Apple Silicon, "faster-whisper" for NVIDIA/CPU
-backend: "mlx"
+# Backend — "parakeet" (Apple Silicon, fastest, 25 European languages),
+# "cohere" (Cohere Transcribe, most accurate, needs a language),
+# "mlx" (Whisper on Apple Silicon), "faster-whisper" for NVIDIA/CPU
+backend: "parakeet"
 
 # Model — HuggingFace repo name or local path (after running download-model.sh)
 # MLX examples:     mlx-community/whisper-small-mlx, models/whisper-small-mlx
 # NVIDIA examples:  Systran/faster-whisper-small, models/faster-whisper-small
-model: "models/whisper-small-mlx"
+# Parakeet:         mlx-community/parakeet-tdt-0.6b-v3
+# Cohere:           CohereLabs/cohere-transcribe-03-2026 (gated: accept license on HF)
+model: "mlx-community/parakeet-tdt-0.6b-v3"
 
 # Language — "en" for English (faster), null or "auto" for auto-detect
 # This is the default shown in the interactive prompt on launch
@@ -35,4 +39,4 @@ trailing_space: true
 
 # Audio input device index (use --list-devices to see available devices)
 # Set to force a specific microphone instead of the system default
-device: 3  # MacBook Air Microphone
+# device: 4  # e.g. MacBook Pro Microphone
