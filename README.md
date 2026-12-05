@@ -30,7 +30,8 @@ Requirements: Xcode 16+ (Swift 6), Homebrew `portaudio` (to build PyAudio), and 
 cd macos
 make test   # backend tests (pytest) + Swift tests
 make run    # swift build, embedded Python, dist/Hush.app, open it
-make dmg    # dist/Hush-<version>.dmg
+make dmg    # dist/Hush.dmg, signed and notarized (Developer ID)
+make release  # GitHub release v<version> with Hush.dmg, marked latest
 make icon   # rebuild AppIcon.icns from AppIcon.svg (needs librsvg)
 ```
 
@@ -46,6 +47,8 @@ During development, `swift run` in `macos/` uses the repository's `venv/` instea
 | Hardened runtime | yes | yes |
 | Secure timestamp | no (works offline) | yes |
 | Notarized | no | app and DMG, both stapled |
+
+Download link that always serves the newest release: `https://github.com/GuigsEvt/whisper-dictate/releases/latest/download/Hush.dmg`. Bump `VERSION` in `hush_backend/__init__.py` before each release.
 
 `make dmg` uses the notarytool keychain profile `NOTARY_PROFILE` (default `notarytool`), created once with `xcrun notarytool store-credentials notarytool --apple-id <email> --team-id <TEAMID>`. Force an ad hoc build with `DEVELOPER_ID=- make app`.
 

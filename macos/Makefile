@@ -1,4 +1,4 @@
-.PHONY: build test test-backend app icon dmg run clean
+.PHONY: build test test-backend app icon dmg release run clean
 
 build:
 	swift build
@@ -17,6 +17,9 @@ icon:
 
 dmg:
 	scripts/dmg.sh
+
+release:
+	scripts/release.sh
 
 run: app
 	open dist/Hush.app

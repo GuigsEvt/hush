@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds dist/<Name>-<version>.dmg for distribution: the app signed with a Developer ID and secure
+# Builds dist/<Name>.dmg for distribution: the app signed with a Developer ID and secure
 # timestamps, notarized and stapled, inside a signed, notarized and stapled disk image.
 #
 #   DEVELOPER_ID     Developer ID Application identity, name or SHA-1 (default: the maintainer's)
@@ -7,13 +7,11 @@
 #                    xcrun notarytool store-credentials <profile> --apple-id <email> --team-id <TEAMID>
 set -euo pipefail
 cd "${0:A:h}/.."
-REPO=${PWD:h}
 NAME=$(sed -n 's/.*static let name = "\(.*\)".*/\1/p' Sources/HushCore/Brand.swift)
-VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' "$REPO/hush_backend/__init__.py")
 DEVELOPER_ID=${DEVELOPER_ID:-257F9FE7014D13B9418208E32FBF094065404B6D}
 NOTARY_PROFILE=${NOTARY_PROFILE:-notarytool}
 APP="dist/$NAME.app"
-DMG="dist/$NAME-$VERSION.dmg"
+DMG="dist/$NAME.dmg"  # fixed name: releases/latest/download/<Name>.dmg always points to the newest
 
 # Apple only notarizes Developer ID signatures: stop before a long build if the identity is missing.
 security find-identity -v -p codesigning | grep -F "$DEVELOPER_ID" | grep -q "Developer ID Application" \
