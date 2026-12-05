@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1F1C22"/>
+      <stop offset="1" stop-color="#0B0A0D"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="h" x1="560" y1="372" x2="500" y2="838" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFDF9"/>
+      <stop offset="0.55" stop-color="#EFE8EC"/>
+      <stop offset="1" stop-color="#D2C8DF"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="500" x2="0" y2="745" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#DCD6E0"/>
+      <stop offset="1" stop-color="#B3ACBA"/>
+    </linearGradient>
+    <filter id="shadow" color-interpolation-filters="sRGB" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="glow" color-interpolation-filters="sRGB" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+  <!-- Apple icon grid: 824 pt body inside a 1024 canvas. Glyph coordinates come from a 915 pt drawing. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#000" filter="url(#shadow)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <g transform="translate(100 100) scale(0.9006) translate(-170 -155)">
+    <g fill="url(#bar)">
+      <rect x="261" y="583" width="32" height="82" rx="16" opacity="0.8"/>
+      <rect x="314" y="545" width="32" height="152" rx="16" opacity="0.9"/>
+      <rect x="368" y="500" width="37" height="245" rx="18.5"/>
+    </g>
+    <g fill="none" stroke-linecap="round" stroke-width="135">
+      <g stroke="url(#h)">
+        <path d="M529 440 V770"/><path d="M529 770 V690 A132 132 0 0 1 793 690 V770"/>
+      </g>
+    </g>
+    <circle cx="941" cy="720" r="44" fill="#D4F56A" opacity="0.6" filter="url(#glow)"/>
+    <circle cx="941" cy="720" r="44" fill="#D4F56A"/>
+  </g>
+</svg>

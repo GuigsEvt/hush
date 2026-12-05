@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The backend opens the microphone itself (PortAudio). -->
+	<key>com.apple.security.device.audio-input</key><true/>
+	<!-- mlx-whisper imports numba, which JIT-compiles with LLVM at import time and flips
+	     ordinary pages to executable (not MAP_JIT, so allow-jit is not enough): without this
+	     the hardened runtime kills the interpreter as soon as Whisper loads. -->
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+</dict>
+</plist>

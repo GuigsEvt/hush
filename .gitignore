@@ -32,3 +32,8 @@ build/
 
 # Claude Code
 .claude/
+
+# Hush app build
+macos/.build/
+macos/dist/
+macos/vendor/

@@ -129,7 +129,7 @@ class AudioRecorder:
         self._lock = threading.Lock()
 
     def start(self):
-        """Start recording audio using direct read (like claude-whisper)."""
+        """Start recording audio using direct read."""
         with self._lock:
             if self.is_recording:
                 return

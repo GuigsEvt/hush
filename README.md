@@ -4,7 +4,69 @@ Local voice-to-text dictation for macOS. Hold a key, speak, release -- text appe
 
 ![Whisper Dictate Demo](assets/demo.gif)
 
-## Quick Start
+## Hush, the macOS app
+
+Hush wraps this backend in a native macOS app for everyday dictation: hold `fn`, speak, release, and the text is pasted where your cursor is. Everything runs locally on Apple Silicon. No account, no quota, no cloud.
+
+- **Hold** the key to dictate, **double-tap** it to keep recording hands-free until the next press, **Esc** to cancel (the recording is kept and can be recovered).
+- **Home**: every dictation grouped by day, with search, audio playback, copy, transcribe again, delete; word count, words per minute, streak and an 8-week chart.
+- **Settings**: microphone with a live meter, shortcut, silence threshold, models, language, audio retention, permissions.
+- **Models**, downloaded from Settings (none at first launch): Parakeet v3 (fastest, 25 European languages, recommended), Cohere Transcribe (most accurate, 14 languages, gated: accept its license on Hugging Face and paste a token, stored in the keychain), Whisper large-v3 turbo (~100 languages, the only one that translates to English).
+- Silent recordings are not transcribed, so models never paste text they invented on silence.
+
+Data lives in `~/Library/Application Support/Hush/` (`settings.json`, `history.sqlite`, `audio/`, `models/`), logs in `~/Library/Logs/Hush/`. Deleting both folders removes everything.
+
+### How it works
+
+The SwiftUI app (`macos/`) only draws the interface: window, menu bar, overlay, onboarding. It starts `python -m hush_backend` as a child process and talks to it in JSON lines over stdin/stdout ([protocol](docs/protocol.md)). The backend does the rest (hotkey, microphone, transcription, paste, history, models, settings) and reuses the transcribers of `dictate.py`. The app restarts the backend if it crashes (5 attempts, then an error in the window) and stops it on quit.
+
+Because the backend is a child of Hush.app, macOS attributes its microphone, Accessibility and Input Monitoring access to **Hush**, not to Python.
+
+### Build
+
+Requirements: Xcode 16+ (Swift 6), Homebrew `portaudio` (to build PyAudio), and `./setup.sh` for the tests.
+
+```bash
+cd macos
+make test   # backend tests (pytest) + Swift tests
+make run    # swift build, embedded Python, dist/Hush.app, open it
+make dmg    # dist/Hush-<version>.dmg
+make icon   # rebuild AppIcon.icns from AppIcon.svg (needs librsvg)
+```
+
+`make app` downloads [python-build-standalone](https://github.com/astral-sh/python-build-standalone) 3.12 (pinned release, SHA-256 checked, cached in `macos/vendor/`), installs `macos/requirements-app.txt` into the bundle, ships PortAudio next to PyAudio and signs every Mach-O inside.
+
+During development, `swift run` in `macos/` uses the repository's `venv/` instead of the embedded Python.
+
+### Signing and notarization
+
+| | `make app` (local) | `make dmg` (distribution) |
+|---|---|---|
+| Identity | `DEVELOPER_ID` (name or SHA-1), default the maintainer's Developer ID; ad hoc if absent from the keychain | Developer ID required |
+| Hardened runtime | yes | yes |
+| Secure timestamp | no (works offline) | yes |
+| Notarized | no | app and DMG, both stapled |
+
+`make dmg` uses the notarytool keychain profile `NOTARY_PROFILE` (default `notarytool`), created once with `xcrun notarytool store-credentials notarytool --apple-id <email> --team-id <TEAMID>`. Force an ad hoc build with `DEVELOPER_ID=- make app`.
+
+Sign local builds with a stable identity: macOS ties Accessibility and Input Monitoring to the signature, and an ad hoc one changes at every build, so granted permissions stop applying.
+
+Entitlements (outside the App Store: the sandbox forbids listening to the keyboard globally and pasting into other apps):
+
+| Binary | Entitlement | Why |
+|---|---|---|
+| Hush | `device.audio-input` | the hardened runtime blocks the microphone without it |
+| Python | `device.audio-input` | the backend opens the microphone itself |
+| Python | `cs.allow-unsigned-executable-memory` | mlx-whisper imports numba, whose LLVM JIT makes pages executable at import time |
+| Python, ad hoc only | `cs.disable-library-validation` | ad hoc signatures have no Team ID, so library validation would reject every library |
+
+Accessibility and Input Monitoring are privacy permissions granted in System Settings, not entitlements.
+
+## Command line
+
+The original command-line tool works on its own, without the app.
+
+### Quick Start
 
 ### Option A: Automated setup
 
@@ -232,7 +294,7 @@ Restart your terminal after granting. Use `--debug-keys` to verify pynput can se
 | `ModuleNotFoundError` | Activate venv: `source venv/bin/activate` |
 | Hotkey not detected (global mode) | Grant Input Monitoring, restart terminal. Test with `--debug-keys` |
 | No audio devices | `python dictate.py --list-devices` -- check mic is connected |
-| Text pasted twice | Another dictation app (Wispr Flow, macOS Dictation) also listens to fn. Quit it or use `--hotkey alt_r` |
+| Text pasted twice | Another dictation app (or macOS Dictation) also listens to fn. Quit it or use `--hotkey alt_r` |
 | Poor accuracy | Try `--backend cohere`, prefer the built-in mic over Bluetooth headsets (`--list-devices`, `--device N`) |
 | `There is no Stream(cpu, 1) in current thread` | Update to latest version (all model calls now run on one worker thread) |
 | First transcription slow | Model downloads on first use, cached in `~/.cache/huggingface/` after |
@@ -248,6 +310,10 @@ download-model.sh       Interactive Whisper model downloader
 setup.sh                Automated setup script
 requirements.txt        Python dependencies
 test_e2e.py             End-to-end test (simulates key events via Quartz)
+hush_backend/           Backend of the Hush app (JSON lines server, hotkey state machine, history, models)
+tests/                  pytest suite, including an end-to-end run of the backend
+macos/                  Hush, the SwiftUI app (SwiftPM, make app / make dmg)
+docs/protocol.md        App <-> backend protocol
 models/                 Downloaded models (git-ignored)
 sounds/
   start.wav             Recording start feedback
