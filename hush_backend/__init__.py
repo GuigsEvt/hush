@@ -7,7 +7,7 @@ from pathlib import Path
 # The only place the app name and bundle ID are defined on the Python side.
 APP_NAME = "Hush"
 BUNDLE_ID = "ai.flowpace.hush"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 # HUSH_HOME relocates all data and logs (used by tests).
 _home = os.environ.get("HUSH_HOME")

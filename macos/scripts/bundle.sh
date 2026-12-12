@@ -51,6 +51,14 @@ PORTAUDIO=$(brew --prefix portaudio 2>/dev/null) || { echo "brew install portaud
 PIP=("$PY" -m pip install --quiet --disable-pip-version-check --no-warn-script-location --cache-dir vendor/pip-cache)
 CFLAGS="-I$PORTAUDIO/include" LDFLAGS="-L$PORTAUDIO/lib" "${PIP[@]}" -r requirements-app.txt
 "${PIP[@]}" --no-deps mlx-whisper==0.4.3
+# pip picks the MLX wheel built for the build machine's macOS; its Metal library then crashes
+# (SIGTRAP in metal::Device) on older systems. Ship the wheel matching LSMinimumSystemVersion.
+MIN_MACOS=$(sed -n 's/.*<key>LSMinimumSystemVersion<\/key><string>\([0-9]*\).*/\1/p' Resources/Info.plist)
+MLX_VERSION=$("$PY" -c 'import importlib.metadata as m; print(m.version("mlx"))')
+rm -rf vendor/mlx-wheels
+"$PY" -m pip download --quiet --disable-pip-version-check --no-deps --only-binary=:all: \
+  --platform "macosx_${MIN_MACOS}_0_arm64" -d vendor/mlx-wheels "mlx==$MLX_VERSION" "mlx-metal==$MLX_VERSION"
+"${PIP[@]}" --no-deps --force-reinstall vendor/mlx-wheels/*.whl
 if "$PY" -m pip show torch >/dev/null 2>&1; then echo "torch was pulled in; check requirements-app.txt" >&2; exit 1; fi
 
 # PyAudio links Homebrew's PortAudio: ship that library next to it.

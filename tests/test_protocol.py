@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from conftest import FakeApp, FakeRecorder, speech
+from hush_backend import VERSION
 from hush_backend.server import Backend, Channel
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -130,7 +131,7 @@ def test_stdio_server(tmp_path):
         msgs.append(json.loads(line))  # every stdout line is valid JSON
     proc.stdin.close()
     assert proc.wait(timeout=10) == 0
-    assert msgs[0] == {"event": "ready", "data": {"version": "0.1.0"}}
+    assert msgs[0] == {"event": "ready", "data": {"version": VERSION}}
     replies = {m["id"]: m for m in msgs if "ok" in m}
     assert replies[1]["ok"] and replies[1]["result"]["app"] == "Hush"
     assert replies[1]["result"]["settings"]["active_model"] is None
