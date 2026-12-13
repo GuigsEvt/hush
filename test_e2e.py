@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end test for Whisper Dictate — simulates ESC key press/release via Quartz."""
+"""End-to-end test for Hush — simulates ESC key press/release via Quartz."""
 
 import os
 import subprocess
@@ -61,7 +61,7 @@ class OutputCollector:
 
 def main():
     print("=" * 56)
-    print("  Whisper Dictate — E2E Test")
+    print("  Hush — E2E Test")
     print("=" * 56)
     print()
 

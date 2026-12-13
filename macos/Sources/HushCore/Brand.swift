@@ -5,5 +5,5 @@ import Foundation
 public enum Brand {
     public static let name = "Hush"
     public static let bundleID = "ai.flowpace.hush"
-    public static let repository = URL(string: "https://github.com/GuigsEvt/whisper-dictate")!
+    public static let repository = URL(string: "https://github.com/GuigsEvt/hush")!
 }

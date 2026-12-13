@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Floating overlay indicator for Whisper Dictate — native macOS using AppKit."""
+"""Floating overlay indicator for Hush — native macOS using AppKit."""
 
 import os
 import sys

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Whisper Dictate — Model Downloader
+# Hush — Model Downloader
 # Downloads the Whisper model to ./models/ for local use.
 
 set -e
@@ -15,7 +15,7 @@ MODELS_DIR="$(cd "$(dirname "$0")" && pwd)/models"
 
 echo ""
 echo -e "${BOLD}========================================================"
-echo "  Whisper Dictate — Model Downloader"
+echo "  Hush — Model Downloader"
 echo -e "========================================================${NC}"
 echo ""
 

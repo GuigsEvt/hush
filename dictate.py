@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Whisper Dictate — Local voice-to-text for macOS.
+Hush — Local voice-to-text for macOS.
 
 Hold a hotkey, speak, release — text appears at your cursor.
 Supports two backends:
@@ -502,7 +502,7 @@ class DictateApp:
 
     def _print_banner(self, mode: str, hotkey_label: str):
         print("=" * 56)
-        print("  Whisper Dictate — Local Voice-to-Text")
+        print("  Hush — Local Voice-to-Text")
         print("=" * 56)
         print()
         backend_label = {"faster-whisper": "faster-whisper (CUDA/CPU)",
@@ -887,7 +887,7 @@ def prompt_language(default: str | None = "en") -> dict:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Whisper Dictate — Local voice-to-text for macOS",
+        description="Hush — Local voice-to-text for macOS",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:

@@ -1,11 +1,11 @@
 #!/bin/bash
-# Whisper Dictate — Setup Script
+# Hush — Setup Script
 # Run: chmod +x setup.sh && ./setup.sh
 
 set -e
 
 echo "========================================================"
-echo "  Whisper Dictate — Setup"
+echo "  Hush — Setup"
 echo "========================================================"
 echo ""
 

@@ -64,6 +64,7 @@ if "$PY" -m pip show torch >/dev/null 2>&1; then echo "torch was pulled in; chec
 # PyAudio links Homebrew's PortAudio: ship that library next to it.
 PA_SO=("$SITE"/pyaudio/_portaudio*.so)
 cp "$PORTAUDIO/lib/libportaudio.2.dylib" "$SITE/pyaudio/"
+cp "$PORTAUDIO/LICENSE.txt" "$SITE/pyaudio/LICENSE-portaudio.txt"  # its license asks to ship the notice with copies
 chmod u+w "$SITE/pyaudio/libportaudio.2.dylib"
 install_name_tool -id @loader_path/libportaudio.2.dylib "$SITE/pyaudio/libportaudio.2.dylib" 2>/dev/null
 (( ${#PA_SO} == 1 )) || { echo "PyAudio's _portaudio module not found in $SITE/pyaudio" >&2; exit 1; }
