@@ -17,6 +17,8 @@ def test_digits_already_written_are_kept():
 def test_language_guessed_when_unknown():
     assert guess_language("je pense que la réunion est demain") == "fr"
     assert guess_language("I think the meeting is tomorrow") == "en"
+    assert guess_language("en mille neuf cent vingt-deux, plus de dix millions de morts") == "fr"
+    assert to_digits("soixante x trente-deux égale deux cent quarante", None) == "60 x 32 égale 240"
     assert to_digits("I need sixty four gigabytes", None) == "I need 64 gigabytes"
 
 

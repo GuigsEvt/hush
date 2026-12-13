@@ -9,8 +9,9 @@ import re
 from text_to_num import alpha2digit
 
 # Frequent words of each language text2num handles, to pick one when the model does not say which.
+# French comes first: it wins ties ("de" is also Spanish, Portuguese and Dutch).
 COMMON = {
-    "fr": "le la les des et est je que un une pour pas on il vous nous ça dans avec ce qui",
+    "fr": "le la les de des du au aux en et est je que un une pour pas on il y vous nous ça dans avec ce qui sur plus mais",
     "en": "the and is to of i you it that in for with we this are not",
     "es": "el los las y es que de un una para por con no se lo",
     "it": "il gli le e è che di un una per con non si lo questo",
@@ -19,7 +20,18 @@ COMMON = {
     "nl": "de het een en is ik niet van te dat met op zijn",
     "da": "og det er jeg ikke en at til på med som har",
 }
-COMMON = {lang: set(words.split()) for lang, words in COMMON.items()}
+# Number words too, for sentences made of numbers only ("soixante x trente-deux égale deux cent quarante").
+NUMBER_WORDS = {
+    "fr": "deux trois quatre cinq sept huit neuf dix douze quinze vingt trente quarante cinquante soixante cent mille",
+    "en": "two three four five seven eight nine ten twelve fifteen twenty thirty forty fifty sixty hundred thousand",
+    "es": "dos tres cuatro cinco siete ocho nueve diez veinte treinta cuarenta cincuenta sesenta cien mil",
+    "it": "due tre quattro cinque sette otto nove dieci venti trenta quaranta cinquanta sessanta cento mille",
+    "pt": "dois três quatro cinco sete oito nove dez vinte trinta quarenta cinquenta sessenta cem mil",
+    "de": "zwei drei vier fünf sieben acht neun zehn zwanzig dreißig vierzig fünfzig sechzig hundert tausend",
+    "nl": "twee drie vier vijf zeven acht negen tien twintig dertig veertig vijftig zestig honderd duizend",
+    "da": "to tre fire fem syv otte ni ti tyve tredive fyrre halvtreds tres hundrede tusind",
+}
+COMMON = {lang: set(words.split()) | set(NUMBER_WORDS[lang].split()) for lang, words in COMMON.items()}
 
 # text2num reads "vingt pour cent" as "20 pour 100".
 PERCENT = re.compile(r"(\d) pour 100\b")
