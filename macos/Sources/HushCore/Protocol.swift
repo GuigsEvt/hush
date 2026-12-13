@@ -51,6 +51,7 @@ public struct HushSettings: Codable, Equatable, Sendable {
     public var showMenuBarIcon: Bool
     public var autoPaste: Bool
     public var trailingSpace: Bool
+    public var numbersAsDigits: Bool
     public var audioRetentionDays: Int?
     public var onboardingDone: Bool
 
@@ -71,6 +72,7 @@ public struct HushSettings: Codable, Equatable, Sendable {
         try c.encode(showMenuBarIcon, forKey: .showMenuBarIcon)
         try c.encode(autoPaste, forKey: .autoPaste)
         try c.encode(trailingSpace, forKey: .trailingSpace)
+        try c.encode(numbersAsDigits, forKey: .numbersAsDigits)
         try c.encode(audioRetentionDays, forKey: .audioRetentionDays)
         try c.encode(onboardingDone, forKey: .onboardingDone)
     }

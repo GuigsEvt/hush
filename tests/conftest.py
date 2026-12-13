@@ -61,8 +61,8 @@ class FakeRecorder:
 
 
 class FakeApp:
-    def __init__(self, text="bonjour tout le monde"):
-        self.text, self.calls = text, 0
+    def __init__(self, text="bonjour tout le monde", backend="parakeet"):
+        self.text, self.calls, self.backend = text, 0, backend
 
     def transcribe(self, audio):
         self.calls += 1

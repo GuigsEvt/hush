@@ -9,6 +9,7 @@ huggingface_hub==2.5.0
 pyobjc-framework-Quartz==12.1
 pyobjc-framework-Cocoa==12.1
 soundfile==0.14.0
+text2num==3.1.0
 parakeet-mlx==0.8.0
 mlx==0.32.5
 mlx-audio[stt]==0.6.9

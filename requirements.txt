@@ -7,6 +7,7 @@ pyyaml>=6.0
 huggingface-hub>=0.20.0
 pyobjc-framework-Quartz>=10.0
 soundfile>=0.12  # Hush: FLAC history
+text2num>=3.1  # Hush: spoken numbers to digits
 
 # MLX backend (Apple Silicon) — enabled by default
 mlx-whisper>=0.4.0

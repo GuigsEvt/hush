@@ -155,6 +155,9 @@ private struct GeneralSettings: View {
             Row(title: "Add a space after each dictation") {
                 Toggle("", isOn: setting(model, \.trailingSpace, true)).labelsHidden().toggleStyle(.switch)
             }
+            Row(title: "Numbers as digits", detail: "Parakeet writes numbers in words: \"1952\" instead of \"mille neuf cent cinquante-deux\". Small numbers stay in words.") {
+                Toggle("", isOn: setting(model, \.numbersAsDigits, true)).labelsHidden().toggleStyle(.switch)
+            }
         }
     }
 }

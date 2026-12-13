@@ -48,6 +48,25 @@ def test_hold_transcribes_pastes_and_stores(tmp_path, sink):
     assert call(b, sink, "stats")["result"]["total_words"] == 4
 
 
+def test_parakeet_numbers_in_words_become_digits_unless_disabled(tmp_path, sink):
+    spoken = "on disait mille neuf cent cinquante-deux et soixante fois trente-deux"
+    b, pasted = backend(tmp_path, sink, speech())
+    b.app = FakeApp(spoken)
+    hold(b, sink)
+    assert sink.wait_event("transcribed")["dictation"]["text"] == "on disait 1952 et 60 fois 32"
+    sink.messages.clear()
+    call(b, sink, "set_settings", patch={"numbers_as_digits": False})
+    hold(b, sink)
+    assert sink.wait_event("transcribed")["dictation"]["text"] == spoken
+
+
+def test_numbers_left_alone_for_models_that_write_digits(tmp_path, sink):
+    b, _ = backend(tmp_path, sink, speech())
+    b.app = FakeApp("soixante-quatre", backend="cohere")
+    hold(b, sink)
+    assert sink.wait_event("transcribed")["dictation"]["text"] == "soixante-quatre"
+
+
 def test_missing_accessibility_keeps_text_and_reports_it(tmp_path, sink):
     b, _ = backend(tmp_path, sink, speech())
     b.paste = lambda text, auto: False

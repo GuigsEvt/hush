@@ -17,6 +17,7 @@ from .history import DISMISSED, EMPTY, OK, History
 from .hotkey import HotkeyMachine
 from .keys import KeyListener
 from .models import BY_ID, ModelManager
+from .numbers import to_digits
 from .settings import Settings
 
 log = logging.getLogger("hush")
@@ -264,7 +265,7 @@ class Backend:
                 return
             text = ""
             if len(audio) / SAMPLE_RATE >= MIN_DURATION and not is_silent(audio, self.settings["silence_threshold_db"]):
-                text = self.app.transcribe(audio)
+                text = self._transcribe(audio)
             d = self._store(audio, text, OK if text else EMPTY)
             pasted = None
             if text:
@@ -279,6 +280,14 @@ class Backend:
             self.emit("error", code="transcription", message=str(e))
         finally:
             self.processing = False
+
+    def _transcribe(self, audio) -> str:
+        text = self.app.transcribe(audio)
+        # Only Parakeet writes numbers in words; Cohere and Whisper already write digits.
+        if text and self.app.backend == "parakeet" and self.settings["numbers_as_digits"]:
+            lang = self.settings["language"]
+            text = to_digits(text, None if lang == "auto" else lang)
+        return text
 
     # --- mic test (Settings vumeter) --------------------------------------------
 
@@ -398,7 +407,7 @@ class Backend:
             raise ValueError("audio not available")
         if self.model_state != "ready":
             raise ValueError("no model is ready")
-        text = self.app.transcribe(load_audio(d["audio_path"]))
+        text = self._transcribe(load_audio(d["audio_path"]))
         return self.history.update_text(id, text, self.settings["active_model"], self.settings["language"],
                                         OK if text else d["status"])
 

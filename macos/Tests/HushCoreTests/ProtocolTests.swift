@@ -29,7 +29,7 @@ import Testing
     }
 
     @Test func settingsRoundTripKeepsNulls() throws {
-        let json = #"{"active_model":null,"language":"auto","translate":false,"hotkey":"fn","double_tap_lock":true,"tap_max_ms":250,"double_tap_window_ms":300,"silence_threshold_db":-45,"device":null,"sounds":true,"show_overlay":true,"show_menu_bar_icon":true,"auto_paste":true,"trailing_space":true,"audio_retention_days":30,"onboarding_done":false}"#
+        let json = #"{"active_model":null,"language":"auto","translate":false,"hotkey":"fn","double_tap_lock":true,"tap_max_ms":250,"double_tap_window_ms":300,"silence_threshold_db":-45,"device":null,"sounds":true,"show_overlay":true,"show_menu_bar_icon":true,"auto_paste":true,"trailing_space":true,"numbers_as_digits":true,"audio_retention_days":30,"onboarding_done":false}"#
         var s = try Wire.decoder.decode(HushSettings.self, from: Data(json.utf8))
         #expect(s.silenceThresholdDb == -45 && s.audioRetentionDays == 30)
         s.audioRetentionDays = nil

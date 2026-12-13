@@ -19,6 +19,7 @@ DEFAULTS = {
     "show_menu_bar_icon": True,
     "auto_paste": True,            # False = copy to clipboard only
     "trailing_space": True,
+    "numbers_as_digits": True,     # Parakeet only: "soixante-quatre" -> "64" after transcription
     "audio_retention_days": 30,    # 7, 30, or None to keep forever
     "onboarding_done": False,
 }
