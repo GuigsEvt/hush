@@ -1,4 +1,4 @@
-.PHONY: build test test-backend app icon dmg release run clean
+.PHONY: build test test-backend tinyasr app icon dmg release run clean
 
 build:
 	swift build
@@ -8,6 +8,9 @@ test: test-backend
 
 test-backend:
 	cd .. && venv/bin/python -m pytest tests -q
+
+tinyasr:
+	scripts/tinyasr.sh
 
 app:
 	scripts/bundle.sh

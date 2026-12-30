@@ -110,6 +110,34 @@ public struct Hello: Codable, Sendable {
     public let supportDir: String
 }
 
+/// The text shown while dictating (TinyASR only): `text` holds the sentences already final, `tail` the
+/// open sentence, rewritten as more is heard.
+public struct LiveText: Codable, Sendable, Equatable {
+    public var text: String
+    public var tail: String
+
+    public init(text: String = "", tail: String = "") {
+        self.text = text
+        self.tail = tail
+    }
+
+    public var isEmpty: Bool { text.isEmpty && tail.isEmpty }
+
+    /// The end of the text in about `limit` characters, cut at a word: the overlay shows the newest
+    /// words and lets the start go.
+    public func suffix(_ limit: Int) -> LiveText {
+        let extra = text.count + tail.count - limit
+        guard extra > 0 else { return self }
+        func cut(_ s: String, _ n: Int) -> String {
+            let rest = s.dropFirst(n)
+            guard let space = rest.firstIndex(of: " ") else { return String(rest) }
+            return String(rest[rest.index(after: space)...])
+        }
+        return extra < text.count ? LiveText(text: "…" + cut(text, extra), tail: tail)
+                                  : LiveText(text: "", tail: "…" + cut(tail, extra - text.count))
+    }
+}
+
 public enum BackendEvent: Sendable, Equatable {
     case ready(version: String)
     case modelState(state: String, id: String?, message: String?)
@@ -120,6 +148,7 @@ public enum BackendEvent: Sendable, Equatable {
     case recordingStarted
     case locked
     case level(Double)
+    case partial(LiveText)
     case processing
     case transcribed(Dictation)
     case dismissed(Dictation)
@@ -193,6 +222,7 @@ enum Wire {
         case "recording_started": return .recordingStarted
         case "locked": return .locked
         case "level": return .level(try data(LevelData.self).value)
+        case "partial": return .partial(try data(LiveText.self))
         case "processing": return .processing
         case "transcribed": return .transcribed(try data(DictationData.self).dictation)
         case "dismissed": return .dismissed(try data(DictationData.self).dictation)

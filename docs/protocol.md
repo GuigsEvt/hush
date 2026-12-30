@@ -95,6 +95,7 @@ A line that is not valid JSON gets `{"id": null, "ok": false, "error": "invalid 
 | `recording_started` | | hotkey pressed |
 | `locked` | | double tap: recording continues until the next press |
 | `level` | `{value}` | microphone level 0..1, ~20 Hz while recording or testing the mic |
+| `partial` | `{text, tail}` | TinyASR only, while recording: the text so far, for the overlay. `text` holds the sentences already final, `tail` the open sentence, rewritten as more is heard. The pasted text comes with `transcribed` and can differ |
 | `processing` | | recording stopped, transcribing |
 | `transcribed` | `{dictation}` | done; `status` is `ok` (pasted) or `empty` (silence, nothing pasted) |
 | `dismissed` | `{dictation}` | Esc: kept with its audio, nothing pasted |

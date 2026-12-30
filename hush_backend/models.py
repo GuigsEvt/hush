@@ -16,9 +16,12 @@ import threading
 import time
 from pathlib import Path
 
+from .tinyasr import LIB as TINYASR_LIB
+
 PARAKEET_LANGS = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it",
                   "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"]
 COHERE_LANGS = ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+TINYASR_LANGS = ["fr", "de", "en", "es", "it", "pt"]  # the languages of the packs listed in "files"
 
 
 def _whisper_langs() -> list[str]:
@@ -43,7 +46,16 @@ CATALOG = [
      "backend": "mlx", "languages": None, "auto_detect": True, "fixed_language": False,
      "translate": True, "gated": False, "license": "MIT", "approx_bytes": 1_610_000_000,
      "note": "About 100 languages. The only model that can translate to English."},
+    # "files": the only files of the repo to download (it holds 11 GB: every language pack and checkpoint).
+    {"id": "tinyasr", "name": "TinyASR", "repo": "TelegramMessenger/TinyASR",
+     "files": ["models/fr-de.tzf.gz", "models/en-es-it-pt.tzf.gz", "models/tinylid.bin.gz",
+               "models/silero_vad.onnx.gz"],
+     "backend": "tinyasr", "languages": TINYASR_LANGS, "auto_detect": True, "fixed_language": False,
+     "translate": False, "gated": False, "license": "Apache-2.0", "approx_bytes": 70_000_000,
+     "note": "Experimental. Tiny and instant, less accurate. 6 languages. By Telegram."},
 ]
+if not TINYASR_LIB.exists():  # built by macos/scripts/tinyasr.sh; without it the model cannot run
+    CATALOG = [m for m in CATALOG if m["backend"] != "tinyasr"]
 BY_ID = {m["id"]: m for m in CATALOG}
 
 
@@ -105,7 +117,7 @@ class ModelManager:
             env = dict(os.environ, HF_HOME=str(self.dir), HF_HUB_DISABLE_XET="1")
             if self.hf_token:
                 env["HF_TOKEN"] = self.hf_token
-            proc = subprocess.Popen(self.download_cmd(repo), env=env, stdout=subprocess.PIPE,
+            proc = subprocess.Popen(self.download_cmd(repo) + BY_ID[model_id].get("files", []), env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, text=True)
             self._downloads[model_id] = proc
             self._cancelled.discard(model_id)

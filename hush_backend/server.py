@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 
+import numpy as np
 import pyaudio
 import pyperclip
 import Quartz
@@ -101,6 +102,7 @@ class Backend:
         self.key_test = False
         self._configure_machine()
         self.recording = self.processing = self.paused = self.mic_test = False
+        self._live_stop = threading.Event()
         self.listener: KeyListener | None = None
 
     # --- lifecycle ------------------------------------------------------------
@@ -227,6 +229,9 @@ class Backend:
             play_sound("start.wav")
         self.emit("recording_started")
         threading.Thread(target=self._meter, args=(lambda: self.recording,), daemon=True).start()
+        if self.app.backend == "tinyasr" and self.settings["show_overlay"]:
+            self._live_stop = threading.Event()
+            threading.Thread(target=self._live_text, args=(self._live_stop,), name="live-text", daemon=True).start()
         return True
 
     def _meter(self, active):
@@ -235,9 +240,30 @@ class Backend:
             self.emit("level", value=round(level(frames[-1] if frames else b""), 3))
             time.sleep(0.05)
 
+    def _live_text(self, stop: threading.Event):
+        """TinyASR only: the text so far, for the overlay, while the audio comes in ("partial" events).
+        Display only: what gets pasted is the full pass over the whole recording at release."""
+        lang = self.settings["language"]
+        live = self.app.transcriber.engine.live(None if lang == "auto" else lang)
+        sent = 0
+        try:
+            while not stop.wait(0.1):
+                frames = self.recorder.frames[sent:]
+                if not frames:
+                    continue
+                sent += len(frames)
+                shown = live.push(np.frombuffer(b"".join(frames), dtype=np.int16).astype(np.float32) / 32768.0)
+                if shown and not stop.is_set():
+                    self.emit("partial", text=shown[0], tail=shown[1])
+        except Exception:
+            log.exception("live text failed")
+        finally:
+            live.close()
+
     def _finish(self, action: str):
         audio = self.recorder.stop()
         self.recording = False
+        self._live_stop.set()
         if action == "discard":
             self.emit("discarded")
             return
@@ -335,7 +361,7 @@ class Backend:
                 self.recorder.cleanup()
                 self.recorder = self._recorder_factory(self._device_index())
         backend = BY_ID[new["active_model"]]["backend"] if new["active_model"] in BY_ID else None
-        if "active_model" in changed or (changed & {"language", "translate"} and backend in ("mlx", "cohere")):
+        if "active_model" in changed or (changed & {"language", "translate"} and backend in ("mlx", "cohere", "tinyasr")):
             self._load_model()
         if "audio_retention_days" in changed:
             self.history.purge_audio(new["audio_retention_days"])

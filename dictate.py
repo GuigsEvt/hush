@@ -307,6 +307,41 @@ class CohereTranscriber:
 
 
 # ---------------------------------------------------------------------------
+# Transcription — TinyASR Backend (Telegram, native library)
+# ---------------------------------------------------------------------------
+
+class TinyASRTranscriber:
+    """TinyASR takes one language per recognition: with auto-detect it picks
+    one among its language packs. It cannot translate. `model` is the local
+    folder of the downloaded model."""
+
+    def __init__(self, model: str, language: str | None = None,
+                 task: str = "transcribe", verbose: bool = False):
+        self.model_path = model
+        self.language = language
+        self.verbose = verbose
+        self.engine = None
+        if task == "translate":
+            print("  Warning: tinyasr backend cannot translate, transcribing instead.")
+
+    def warmup(self):
+        print(f"Loading model: {self.model_path}")
+        from hush_backend.tinyasr import Engine
+        self.engine = Engine(self.model_path)
+        self.transcribe(np.zeros(SAMPLE_RATE, dtype=np.float32))
+        print("Model loaded and ready!\n")
+
+    def transcribe(self, audio: np.ndarray) -> str:
+        t0 = time.time()
+        text = self.engine.transcribe(audio, self.language)
+        elapsed = time.time() - t0
+        if self.verbose and text:
+            duration = len(audio) / SAMPLE_RATE
+            print(f"  Transcribed {duration:.1f}s audio in {elapsed:.2f}s: \"{text}\"")
+        return text
+
+
+# ---------------------------------------------------------------------------
 # Transcription — faster-whisper Backend
 # ---------------------------------------------------------------------------
 
@@ -420,6 +455,10 @@ class DictateApp:
             self.transcriber = ParakeetTranscriber(
                 model=config["model"], language=config.get("language"),
                 task=task, verbose=verbose)
+        elif self.backend == "tinyasr":
+            self.transcriber = TinyASRTranscriber(
+                model=config["model"], language=config.get("language"),
+                task=task, verbose=verbose)
         else:
             self.transcriber = MLXTranscriber(
                 model=config["model"], language=config.get("language"),
@@ -507,7 +546,8 @@ class DictateApp:
         print()
         backend_label = {"faster-whisper": "faster-whisper (CUDA/CPU)",
                          "parakeet": "Parakeet (MLX, Apple Silicon)",
-                         "cohere": "Cohere Transcribe (MLX, Apple Silicon)"}.get(self.backend, "MLX (Apple Silicon)")
+                         "cohere": "Cohere Transcribe (MLX, Apple Silicon)",
+                         "tinyasr": "TinyASR (native library)"}.get(self.backend, "MLX (Apple Silicon)")
         model_label = self.config["model"].split("/")[-1]
         print(f"  Backend:  {backend_label}")
         print(f"  Model:    {model_label}")
@@ -901,7 +941,7 @@ Examples:
   python dictate.py --test                             # Self-test mode
         """,
     )
-    parser.add_argument("--backend", choices=["mlx", "parakeet", "cohere", "faster-whisper"],
+    parser.add_argument("--backend", choices=["mlx", "parakeet", "cohere", "tinyasr", "faster-whisper"],
                         help="Transcription backend")
     parser.add_argument("--model", help="Model path or HuggingFace repo")
     parser.add_argument("--language", help="Language code (e.g., 'en')")

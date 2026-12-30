@@ -77,6 +77,8 @@ rm -rf "$RES"/python/lib/python3.12/{test,idlelib,tkinter,turtledemo,ensurepip} 
        "$RES"/python/include "$RES"/python/share
 
 # --- Backend sources -------------------------------------------------------------
+# A release without TinyASR's library would silently drop the model from the list.
+[[ ${DIST:-0} != 1 || -f $REPO/hush_backend/libtinyasr.dylib ]] || { echo "hush_backend/libtinyasr.dylib missing: run make tinyasr" >&2; exit 1; }
 mkdir -p "$RES/backend"
 cp "$REPO/dictate.py" "$RES/backend/"
 rsync -a --exclude __pycache__ "$REPO/hush_backend" "$REPO/sounds" "$RES/backend/"
@@ -102,17 +104,19 @@ if [[ ${DIST:-0} == 1 ]]; then
 else
   SIGN+=(--timestamp=none)
 fi
-"$PY" - "$RES/python" > dist/macho.txt <<'EOF'
+# backend/ too: hush_backend may hold libtinyasr.dylib (scripts/tinyasr.sh).
+"$PY" - "$RES/python" "$RES/backend" > dist/macho.txt <<'EOF'
 import os, sys
 MAGIC = {b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xfe\xed\xfa\xcf", b"\xbe\xba\xfe\xca"}
-for root, _, files in os.walk(sys.argv[1]):
-    for f in files:
-        p = os.path.join(root, f)
-        if os.path.islink(p):
-            continue
-        with open(p, "rb") as fh:
-            if fh.read(4) in MAGIC:
-                print(p)
+for top in sys.argv[1:]:
+    for root, _, files in os.walk(top):
+        for f in files:
+            p = os.path.join(root, f)
+            if os.path.islink(p):
+                continue
+            with open(p, "rb") as fh:
+                if fh.read(4) in MAGIC:
+                    print(p)
 EOF
 EXECUTABLES=("$RES"/python/bin/python3.12)
 # A signing failure must stop the build here, not surface after a notarization upload.

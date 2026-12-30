@@ -37,3 +37,5 @@ build/
 macos/.build/
 macos/dist/
 macos/vendor/
+hush_backend/libtinyasr.dylib
+hush_backend/LICENSE-tinyasr.txt

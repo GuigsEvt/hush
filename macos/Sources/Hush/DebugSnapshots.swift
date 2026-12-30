@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import HushCore
 import SwiftUI
 
 /// Debug builds only: with HUSH_SNAPSHOT_DIR set, renders each screen of the main window
@@ -30,6 +31,17 @@ enum DebugSnapshots {
             try? await Task.sleep(for: .seconds(0.6))
             if let panel = NSApp.windows.first(where: { $0 is NSPanel && $0.isVisible }) {
                 save(panel.contentView, to: dir.appendingPathComponent("overlay-\(phase).png"))
+            }
+        }
+        let lives = [("short", LiveText(tail: "Hold the key and")),
+                     ("long", LiveText(text: "Hold the key and speak. The words show here while you talk, and the sentences you have finished stay as they are. Release the key to paste the text where your cursor is.",
+                                       tail: "The open sentence is dimmer because it can still"))]
+        for (name, live) in lives {
+            model.live = live
+            model.phase = .recording
+            try? await Task.sleep(for: .seconds(0.6))
+            if let panel = NSApp.windows.first(where: { $0 is NSPanel && $0.isVisible }) {
+                save(panel.contentView, to: dir.appendingPathComponent("overlay-live-\(name).png"))
             }
         }
         model.phase = .idle

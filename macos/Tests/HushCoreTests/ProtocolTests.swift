@@ -9,9 +9,18 @@ import Testing
         return try Wire.event(try #require(env.event), line: data)
     }
 
+    @Test func liveTextKeepsItsNewestWords() {
+        let live = LiveText(text: "One two three.", tail: "Four five")
+        #expect(live.suffix(40) == live)
+        #expect(live.suffix(18) == LiveText(text: "…three.", tail: "Four five"))
+        #expect(live.suffix(6) == LiveText(text: "", tail: "…five"))
+    }
+
     @Test func decodesEvents() throws {
         #expect(try event(#"{"event":"level","data":{"value":0.25}}"#) == .level(0.25))
         #expect(try event(#"{"event":"locked","data":{}}"#) == .locked)
+        #expect(try event(#"{"event":"partial","data":{"text":"Bonjour.","tail":"Ceci est"}}"#)
+                == .partial(LiveText(text: "Bonjour.", tail: "Ceci est")))
         #expect(try event(#"{"event":"model_progress","data":{"id":"parakeet-v3","downloaded":10,"total":20}}"#)
                 == .modelProgress(id: "parakeet-v3", downloaded: 10, total: 20))
         #expect(try event(#"{"event":"model_state","data":{"state":"none","id":null}}"#)

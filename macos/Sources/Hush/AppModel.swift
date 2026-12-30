@@ -20,6 +20,8 @@ final class AppModel {
     var phase: Phase = .idle
     /// Recent microphone levels (0...1), newest last, for the overlay waveform and the Settings meter.
     var levels: [Double] = Array(repeating: 0, count: 32)
+    /// What the current dictation says so far (TinyASR only), for the overlay.
+    var live = LiveText()
     var paused = false
     /// Last error worth showing (no model, missing permission...); cleared by the next dictation.
     var lastError: String?
@@ -92,11 +94,14 @@ final class AppModel {
         case .recordingStarted:
             phase = .recording
             lastError = nil
+            live = LiveText()
         case .locked:
             phase = .locked
         case .level(let v):
             levels.removeFirst()
             levels.append(v)
+        case .partial(let text):
+            live = text
         case .processing:
             phase = .processing
         case .transcribed(let d), .dismissed(let d):

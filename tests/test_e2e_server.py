@@ -16,12 +16,14 @@ ROOT = Path(__file__).resolve().parent.parent
 HF_CACHE = Path.home() / ".cache/huggingface/hub"
 MODELS = {"parakeet-v3": "mlx-community/parakeet-tdt-0.6b-v3",
           "whisper-turbo": "mlx-community/whisper-large-v3-turbo",
-          "cohere-transcribe": "CohereLabs/cohere-transcribe-03-2026"}
+          "cohere-transcribe": "CohereLabs/cohere-transcribe-03-2026",
+          "tinyasr": "TelegramMessenger/TinyASR"}
 
 
 def cached_snapshot(repo):
     snaps = HF_CACHE / ("models--" + repo.replace("/", "--")) / "snapshots"
-    found = sorted(p.parent for p in snaps.glob("*/*.safetensors")) if snaps.exists() else []
+    found = sorted({p.parent for p in snaps.glob("*/*.safetensors")}
+                   | {p.parent.parent for p in snaps.glob("*/models/*.tzf.gz")}) if snaps.exists() else []
     return found[0] if found else None
 
 
@@ -37,7 +39,8 @@ def test_spoken_wav_is_transcribed_and_stored(tmp_path, model_id):
     home = tmp_path / "home"
     (home / "models" / "installed").mkdir(parents=True)
     (home / "models" / "installed" / model_id).write_text(str(snapshot))
-    (home / "settings.json").write_text(json.dumps({"sounds": False}))
+    # TinyASR with a set language: its live text then starts at once, without waiting to detect it.
+    (home / "settings.json").write_text(json.dumps({"sounds": False, **({"language": "fr"} if model_id == "tinyasr" else {})}))
 
     # HUSH_E2E_PYTHON / HUSH_E2E_BACKEND run the same test against the Python embedded in Hush.app.
     python = os.environ.get("HUSH_E2E_PYTHON", sys.executable)
@@ -67,7 +70,12 @@ def test_spoken_wav_is_transcribed_and_stored(tmp_path, model_id):
         state = wait_for(lambda m: m.get("event") == "model_state" and m["data"]["state"] in ("ready", "error"))
         assert state["data"]["state"] == "ready", state
         send(2, "simulate_key", key="hotkey", down=True)
-        time.sleep(0.5)
+        pressed = time.time()
+        if model_id == "tinyasr":  # the text shows in the overlay while recording
+            live = wait_for(lambda m: m.get("event") == "partial")["data"]
+            assert "bonjour" in (live["text"] + " " + live["tail"]).lower()
+        # Hold for half a second: a shorter press is a tap, which records nothing.
+        time.sleep(max(0.0, 0.5 - (time.time() - pressed)))
         send(3, "simulate_key", key="hotkey", down=False)
         d = wait_for(lambda m: m.get("event") == "transcribed")["data"]["dictation"]
     finally:

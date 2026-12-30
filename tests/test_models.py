@@ -38,7 +38,8 @@ def wait(events, name, timeout=10):
 
 
 def test_catalog_has_three_models():
-    assert [m["id"] for m in CATALOG] == ["parakeet-v3", "cohere-transcribe", "whisper-turbo"]
+    # TinyASR is listed only when its native library is built (macos/scripts/tinyasr.sh).
+    assert [m["id"] for m in CATALOG if m["id"] != "tinyasr"] == ["parakeet-v3", "cohere-transcribe", "whisper-turbo"]
     assert [m["id"] for m in CATALOG if m["translate"]] == ["whisper-turbo"]
     assert [m["id"] for m in CATALOG if m["gated"]] == ["cohere-transcribe"]
 
@@ -74,3 +75,16 @@ def test_failed_download_reports_gated_error(tmp_path):
     mm.download_cmd = lambda repo: [sys.executable, "-c", "import sys; sys.stderr.write('401 Client Error: gated repo'); sys.exit(1)"]
     mm.download("cohere-transcribe")
     assert "license" in wait(events, "model_error")["message"]
+
+
+def test_download_fetches_only_the_files_of_the_model(tmp_path, monkeypatch):
+    from hush_backend.models import BY_ID
+    monkeypatch.setitem(BY_ID["parakeet-v3"], "files", ["models/a.gz", "models/b.gz"])
+    events = []
+    mm = ModelManager(tmp_path / "models", lambda name, **d: events.append((name, d)))
+    argv = tmp_path / "argv"
+    mm.download_cmd = lambda repo: [sys.executable, "-c",
+                                    f"import sys; open({str(argv)!r}, 'w').write(' '.join(sys.argv[1:])); sys.exit(1)", repo]
+    mm.download("parakeet-v3")
+    wait(events, "model_error")
+    assert argv.read_text() == "mlx-community/parakeet-tdt-0.6b-v3 models/a.gz models/b.gz"

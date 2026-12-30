@@ -1,4 +1,5 @@
 import AppKit
+import HushCore
 import SwiftUI
 
 /// What the pill shows. `nil` hides it.
@@ -11,16 +12,16 @@ final class OverlayState {
 }
 
 /// Dark pill at the top centre of the screen while dictating: the brand mark, a live wave and three
-/// lime dots. A non-activating panel: it never takes focus from the app being dictated into and
-/// ignores the mouse.
+/// lime dots; under it, with a model that writes while it listens, the text so far. A non-activating
+/// panel: it never takes focus from the app being dictated into and ignores the mouse.
 @MainActor
 final class OverlayController {
     private let model: AppModel
     private let panel: NSPanel
     private let state = OverlayState()
     private var hideGeneration = 0
-    /// Room for the pill plus its shadow; the panel itself is transparent.
-    private static let size = NSSize(width: 280, height: 64)
+    /// Room for the pill, the live text under it and their shadows; the panel itself is transparent.
+    private static let size = NSSize(width: 560, height: 190)
 
     init(model: AppModel) {
         self.model = model
@@ -36,6 +37,7 @@ final class OverlayController {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         let host = NSHostingView(rootView: OverlayPill(model: model, state: state))
         host.frame = NSRect(origin: .zero, size: Self.size)
+        host.sizingOptions = []  // the panel keeps its size: the live text must not resize it
         panel.contentView = host
         observe()
     }
@@ -97,18 +99,27 @@ private struct OverlayPill: View {
     let model: AppModel
     let state: OverlayState
 
+    /// Characters of live text shown: about three lines.
+    private static let liveLimit = 170
+
     var body: some View {
-        HStack(spacing: 10) {
-            BrandMark(size: 24)
-            if state.mode == .locked {
-                Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.accent)
+        VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                BrandMark(size: 24)
+                if state.mode == .locked {
+                    Image(systemName: "lock.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Palette.accent)
+                }
+                wave
+                BrandDots(fast: state.mode == .processing)
             }
-            wave
-            BrandDots(fast: state.mode == .processing)
+            .padding(.leading, 6).padding(.trailing, 14)
+            .frame(height: 36)
+            .background { glass(Capsule()) }
+            if let liveText {
+                liveCard(liveText).transition(.opacity)
+            }
         }
-        .padding(.leading, 6).padding(.trailing, 14)
-        .frame(height: 36)
-        .background { pillBackground }
+        .animation(.easeOut(duration: 0.18), value: liveText)
         .environment(\.colorScheme, .dark)
         .scaleEffect(state.shown ? 1 : 0.85, anchor: .top)
         .offset(y: state.shown ? 0 : -14)
@@ -135,8 +146,32 @@ private struct OverlayPill: View {
         }
     }
 
-    @ViewBuilder private var pillBackground: some View {
-        let shape = Capsule()
+    /// The text so far: final sentences in full, the open one dimmer since it can still change.
+    private var liveText: AttributedString? {
+        guard model.phase != .idle, !model.live.isEmpty else { return nil }
+        let live = model.live.suffix(Self.liveLimit)
+        let color = Color(hex: 0xF7F3EE)
+        var text = AttributedString(live.text)
+        text.foregroundColor = color
+        var tail = AttributedString((live.text.isEmpty || live.tail.isEmpty ? "" : " ") + live.tail)
+        tail.foregroundColor = color.opacity(0.55)
+        return text + tail
+    }
+
+    /// Hugs a short text; once it needs more than a line, keeps one width so the card does not jitter.
+    private func liveCard(_ text: AttributedString) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(text).lineLimit(1).fixedSize()
+            Text(text).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.system(size: 14, weight: .medium))
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background { glass(RoundedRectangle(cornerRadius: 16, style: .continuous)) }
+        .frame(maxWidth: 480)
+    }
+
+    @ViewBuilder private func glass(_ shape: some InsettableShape) -> some View {
         if #available(macOS 26.0, *) {
             shape.fill(Color(hex: 0x0E0D10).opacity(0.55)).glassEffect(.regular, in: shape)
                 .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
