@@ -28,6 +28,7 @@ The shortcut can be changed in Settings. If pressing `fn` opens the emoji picker
 
 - **Home**: every dictation grouped by day, with search, audio playback, copy, transcribe again and delete; word count, words per minute, streak and an 8-week chart.
 - **Settings**: microphone with a live level meter, shortcut, silence threshold, models, language, audio retention, permissions.
+- **Live text**: with TinyASR, the words appear under the pill while you speak. The sentence in progress is dimmer, because the model can still rewrite it. The text is pasted when you release the key.
 - **Silence detection**: silent recordings are not transcribed, so a model never pastes text it invented on silence.
 
 ## Models
@@ -39,6 +40,7 @@ No model ships with the app. Open **Settings > Models** and click Download on on
 | **[Parakeet v3](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3)** (recommended) | 25 European languages, detected automatically | 2.5 GB | Fastest. By NVIDIA ([original](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3)), CC-BY-4.0 |
 | [Cohere Transcribe](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026) | 14 languages, pick one | 4.2 GB | Most accurate. By Cohere Labs, Apache-2.0 |
 | [Whisper large-v3 turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo) | About 100 languages | 1.6 GB | The only one that translates to English. By OpenAI ([original](https://huggingface.co/openai/whisper-large-v3-turbo)), MIT |
+| [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (experimental) | French, German, English, Spanish, Italian, Portuguese, detected automatically | 70 MB | The only one that shows the text while you speak. Smallest, less accurate. By Telegram, Apache-2.0 |
 
 Cohere Transcribe is gated. Before downloading it:
 
@@ -74,21 +76,26 @@ After granting Input Monitoring, macOS may ask you to quit and reopen Hush.
 
 The SwiftUI app (`macos/`) only draws the interface: window, menu bar, overlay, onboarding. It starts `python -m hush_backend` (an embedded Python) as a child process and talks to it in JSON lines over stdin/stdout ([protocol](docs/protocol.md)). The backend does the rest: hotkey, microphone, transcription, paste, history, models and settings. The app restarts the backend if it crashes (5 attempts, then an error in the window) and stops it on quit.
 
+Parakeet, Cohere Transcribe and Whisper run on [MLX](https://github.com/ml-explore/mlx). TinyASR runs on its own small native library ([tinyasr](https://github.com/dkaraush/tinyasr), Rust), on the CPU. While you speak, it transcribes the audio as it comes in and the backend sends the text to the overlay; the pasted text comes from a second pass over the whole recording.
+
 Because the backend is a child of Hush.app, macOS attributes its microphone, Accessibility and Input Monitoring access to **Hush**, not to Python.
 
 ## Build from source
 
-Requirements: Xcode 16+ (Swift 6), Homebrew `portaudio` (to build PyAudio), and `./setup.sh` for the tests.
+Requirements: Xcode 16+ (Swift 6), Homebrew `portaudio` (to build PyAudio), and `./setup.sh` for the tests. TinyASR also needs [rustup](https://rustup.rs).
 
 ```bash
 git clone https://github.com/GuigsEvt/hush.git
 cd hush/macos
 make test     # backend tests (pytest) + Swift tests
+make tinyasr  # build TinyASR's library (Rust); without it the app does not offer the model
 make run      # swift build, embedded Python, dist/Hush.app, open it
 make dmg      # dist/Hush.dmg, signed and notarized (Developer ID)
 make release  # GitHub release v<version> with Hush.dmg, marked latest
 make icon     # rebuild AppIcon.icns from AppIcon.svg (needs librsvg)
 ```
+
+`make tinyasr` fetches the tinyasr sources at a pinned commit into `macos/vendor/`, installs the pinned Rust toolchain if missing and writes `hush_backend/libtinyasr.dylib`, which `make app` then ships and signs. It is optional for a local build and required by `make dmg`.
 
 `make app` downloads [python-build-standalone](https://github.com/astral-sh/python-build-standalone) 3.12 (pinned release, SHA-256 checked, cached in `macos/vendor/`), installs `macos/requirements-app.txt` into the bundle, ships PortAudio next to PyAudio and signs every Mach-O inside. MLX is installed from the wheel built for the minimum macOS (`LSMinimumSystemVersion`), not the build machine's: a newer wheel crashes on older systems.
 
